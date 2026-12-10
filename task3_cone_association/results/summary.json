@@ -1,0 +1,106 @@
+{
+  "note": "Totals over the 5 focused scenarios and the 6 full-track runs with truth or EKF pose. Dead-reckoning runs are reported separately in metrics_all.csv.",
+  "methods": {
+    "A: nearest neighbour": {
+      "map_errors_all_scenarios_except_dr": 293,
+      "duplicates": 246,
+      "false_cones": 47,
+      "missed_cones": 0,
+      "wrong_associations": 2,
+      "split_sightings": 881,
+      "mean_incorrect_association_rate": 0.12583622063635833,
+      "config": {
+        "association": "nn",
+        "gate_m": 0.9,
+        "gate_chi2": 9.21,
+        "range_std": 0.16,
+        "bearing_std": 0.026179938779914945,
+        "min_cone_std": 0.1,
+        "min_hits": 1,
+        "tentative_timeout": 0,
+        "merge": false,
+        "merge_max_m": 1.0,
+        "merge_chi2": 9.21
+      }
+    },
+    "B: GNN Mahalanobis": {
+      "map_errors_all_scenarios_except_dr": 83,
+      "duplicates": 35,
+      "false_cones": 48,
+      "missed_cones": 0,
+      "wrong_associations": 1,
+      "split_sightings": 68,
+      "mean_incorrect_association_rate": 0.014968172135692742,
+      "config": {
+        "association": "gnn",
+        "gate_m": 0.9,
+        "gate_chi2": 9.21,
+        "range_std": 0.16,
+        "bearing_std": 0.026179938779914945,
+        "min_cone_std": 0.1,
+        "min_hits": 1,
+        "tentative_timeout": 0,
+        "merge": false,
+        "merge_max_m": 1.0,
+        "merge_chi2": 9.21
+      }
+    },
+    "C: GNN + map management": {
+      "map_errors_all_scenarios_except_dr": 11,
+      "duplicates": 5,
+      "false_cones": 0,
+      "missed_cones": 6,
+      "wrong_associations": 0,
+      "split_sightings": 22,
+      "mean_incorrect_association_rate": 0.0027715846569670724,
+      "config": {
+        "association": "gnn",
+        "gate_m": 0.9,
+        "gate_chi2": 9.21,
+        "range_std": 0.16,
+        "bearing_std": 0.026179938779914945,
+        "min_cone_std": 0.1,
+        "min_hits": 3,
+        "tentative_timeout": 20,
+        "merge": true,
+        "merge_max_m": 1.0,
+        "merge_chi2": 9.21
+      }
+    }
+  },
+  "best_sweep_settings": [
+    {
+      "min_hits": 3,
+      "tentative_timeout": 20,
+      "merge": true,
+      "duplicates": 5,
+      "false_cones": 0,
+      "missed_cones": 6,
+      "wrong_associations": 0,
+      "split_sightings": 22,
+      "map_errors": 11
+    },
+    {
+      "min_hits": 3,
+      "tentative_timeout": 40,
+      "merge": true,
+      "duplicates": 5,
+      "false_cones": 0,
+      "missed_cones": 6,
+      "wrong_associations": 0,
+      "split_sightings": 22,
+      "map_errors": 11
+    },
+    {
+      "min_hits": 3,
+      "tentative_timeout": 0,
+      "merge": true,
+      "duplicates": 6,
+      "false_cones": 0,
+      "missed_cones": 6,
+      "wrong_associations": 0,
+      "split_sightings": 28,
+      "map_errors": 12
+    }
+  ]
+}

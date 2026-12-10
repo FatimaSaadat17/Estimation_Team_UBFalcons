@@ -1,0 +1,6 @@
+configuration,duplicates,false_cones,missed_cones,wrong_associations,split_sightings,map_errors
+A: nearest neighbour (Week 1 rule),246,47,0,2,881,293
+B: GNN Mahalanobis,35,48,0,1,68,83
+B + merge only,21,48,0,1,46,69
+"B + confirmation only (3 hits, timeout 20)",7,0,6,0,29,13
+C: B + confirmation + merge,5,0,6,0,22,11
