@@ -1,4 +1,8 @@
 """Tests for Task 3 (cone association and mapping). Run: python -m pytest -q"""
+# Each test checks one behaviour the mapper must have. Names describe what is
+# being proven. "parametrize" runs the same test once for each method listed.
+# Most tests build a tiny hand-made situation (one or two cones, a few scans)
+# so the expected answer is obvious; the last group runs real scenarios.
 import json
 import os
 import sys
@@ -17,14 +21,18 @@ from cone_mapping.interfaces import (map_to_dict, poses_from_dataframe, poses_to
 from cone_mapping.evaluation import score_map                                                     # noqa: E402
 from cone_mapping.scenarios import focused_scenarios, full_track_scenario, run                    # noqa: E402
 
+# A very small pose uncertainty (1 cm, ~0.06 deg): "we know where the car is".
 SMALL = np.diag([1e-4, 1e-4, 1e-6])
 ALL = [method_a, method_b, method_c]
 
 
+# Helper: a car pose at step k (time = 0.2 s per step).
 def pose(k=1, x=0.0, y=0.0, yaw=0.0, cov=SMALL):
     return PoseEstimate(k, 0.2 * k, x, y, yaw, cov)
 
 
+# Helper: the perfect (noise-free) detection of a cone at (cx, cy) as seen from pose p,
+# i.e. map frame -> car frame -> (range, bearing).
 def seen_from(p, cx, cy, colour="blue", tid=None):
     dx, dy = cx - p.x, cy - p.y
     c, s = np.cos(-p.yaw), np.sin(-p.yaw)
@@ -42,6 +50,7 @@ def test_frame_convention_y_is_left_and_yaw_ccw():
     assert np.allclose(p, [0, 2])
 
 
+# Far cones and an uncertain pose must give bigger uncertainty ellipses.
 def test_sighting_covariance_grows_with_pose_uncertainty_and_range():
     R = np.diag([0.16**2, np.deg2rad(1.5)**2])
     _p, near = sighting_in_map(pose(), ConeObservation(3, 0, "blue"), R)
@@ -52,6 +61,7 @@ def test_sighting_covariance_grows_with_pose_uncertainty_and_range():
 
 
 # ------------------------------------------------------------- core behaviour
+# The basic job: 12 sightings of one cone from a moving car -> exactly one map cone.
 @pytest.mark.parametrize("make", ALL)
 def test_one_cone_seen_many_times_is_one_map_cone(make):
     m = ConeMapper(make())
@@ -63,6 +73,7 @@ def test_one_cone_seen_many_times_is_one_map_cone(make):
     assert np.allclose(m.confirmed()[0].pos, [10, 2], atol=1e-6)
 
 
+# A blue and a yellow cone 16 cm apart must never be merged.
 @pytest.mark.parametrize("make", ALL)
 def test_colour_keeps_different_cones_apart(make):
     m = ConeMapper(make())
@@ -73,6 +84,7 @@ def test_colour_keeps_different_cones_apart(make):
     assert sorted(c.colour for c in m.confirmed()) == ["blue", "yellow"]
 
 
+# Two blue cones 0.6 m apart, seen in the same scans, must stay two cones.
 @pytest.mark.parametrize("make", [method_b, method_c])
 def test_same_colour_cones_seen_together_stay_separate(make):
     m = ConeMapper(make())
@@ -82,6 +94,7 @@ def test_same_colour_cones_seen_together_stay_separate(make):
     assert len(m.confirmed()) == 2
 
 
+# Method C publishes a cone only after its 3rd sighting.
 def test_method_c_needs_three_sightings_before_publishing():
     m = ConeMapper(method_c())
     p = pose(1)
@@ -92,6 +105,7 @@ def test_method_c_needs_three_sightings_before_publishing():
     assert len(m.confirmed()) == 1
 
 
+# A ghost detection seen once is dropped and never published.
 def test_method_c_drops_one_off_false_detection():
     m = ConeMapper(method_c())
     m.update(pose(1), [seen_from(pose(1), 10, 2), seen_from(pose(1), 7, -5, "yellow")])   # second is a ghost
@@ -100,6 +114,7 @@ def test_method_c_drops_one_off_false_detection():
     assert len(m.cones) == 1 and len(m.confirmed()) == 1
 
 
+# A published cone stays in the map even if it is not detected for 11 s.
 def test_missed_detections_do_not_delete_a_published_cone():
     m = ConeMapper(method_c())
     for k in range(1, 5):
@@ -109,6 +124,7 @@ def test_missed_detections_do_not_delete_a_published_cone():
     assert len(m.confirmed()) == 1
 
 
+# Helper for the merge tests: sets up two map entries by hand, then runs the merge step.
 def _two_uncertain_entries(covisible):
     """Two same-colour map entries 0.5 m apart, each with 0.3 m position uncertainty."""
     from cone_mapping.interfaces import MapCone
@@ -122,17 +138,21 @@ def _two_uncertain_entries(covisible):
     return m
 
 
+# Two uncertain entries 0.5 m apart, never seen together -> merged into the older one (id 0),
+# halfway between them, with both sighting counts added (5 + 4 = 9).
 def test_merge_joins_statistically_identical_entries():
     m = _two_uncertain_entries(covisible=False)
     assert len(m.cones) == 1 and m.merged_into == {1: 0}
     assert m.cones[0].n_obs == 9 and np.isclose(m.cones[0].y, 2.25)
 
 
+# Same two entries, but seen together once -> they are really two cones -> no merge.
 def test_merge_never_joins_cones_seen_in_the_same_scan():
     m = _two_uncertain_entries(covisible=True)
     assert len(m.cones) == 2 and m.merged_into == {}
 
 
+# On a real scenario, switching merging on must actually remove duplicates.
 def test_merging_reduces_duplicates_on_a_real_scenario():
     from dataclasses import replace
     sc = [s for s in focused_scenarios() if s.name == "missed_detections"][0]
@@ -142,6 +162,7 @@ def test_merging_reduces_duplicates_on_a_real_scenario():
     assert score_map(with_merge, sc.true_cones)["duplicates"] < score_map(without, sc.true_cones)["duplicates"]
 
 
+# Anti-cheating check: hiding the true cone ids must not change the map at all.
 def test_mapper_never_uses_truth_ids():
     sc = focused_scenarios()[2]
     m1 = run(sc, method_c())
@@ -153,6 +174,8 @@ def test_mapper_never_uses_truth_ids():
 
 
 # ------------------------------------------------------------- interfaces
+# Fateen's pose CSV: saving and loading gives the same numbers; a missing covariance
+# falls back to the default; a missing required column is rejected.
 def test_pose_csv_round_trip_with_and_without_covariance():
     poses = {k: PoseEstimate(k, 0.2 * k, k * 1.0, -k * 0.5, 0.1 * k, np.diag([0.01, 0.02, 0.003])) for k in range(1, 4)}
     df = poses_to_dataframe(poses)
@@ -164,6 +187,7 @@ def test_pose_csv_round_trip_with_and_without_covariance():
         poses_from_dataframe(df.drop(columns=["yaw"]))
 
 
+# Zayd's map format: header with frame 'map', the agreed fields, valid JSON.
 def test_map_output_format():
     m = ConeMapper(method_c())
     for k in range(1, 5):
@@ -177,6 +201,8 @@ def test_map_output_format():
     json.dumps(d)                                   # must be valid JSON
 
 
+# End-to-end: pose CSV + detection CSV -> map_from_csv.py -> a 46-cone map file.
+# tmp_path is a temporary folder pytest creates (and deletes) for this test.
 def test_map_from_csv_script(tmp_path):
     sys.path.insert(0, os.path.join(ROOT, "scripts"))
     import map_from_csv
@@ -193,6 +219,8 @@ def test_map_from_csv_script(tmp_path):
 
 
 # ------------------------------------------------------------- results (regression)
+# Method C must be at least as good as A on every focused scenario
+# (allowing 1 error where A is already perfect, e.g. missed_detections).
 def test_method_c_beats_a_on_every_focused_scenario_except_where_both_are_near_perfect():
     for sc in focused_scenarios():
         a = score_map(run(sc, method_a()), sc.true_cones)
@@ -201,6 +229,8 @@ def test_method_c_beats_a_on_every_focused_scenario_except_where_both_are_near_p
         assert err(c) <= max(err(a), 1), sc.name
 
 
+# Locks in the headline results: 46/46 cones on the base track with the EKF pose,
+# and at least 10x fewer duplicates than A in the high-noise run.
 def test_full_track_with_estimated_pose():
     sc = full_track_scenario("base", "ekf")
     r = score_map(run(sc, method_c()), sc.true_cones)
@@ -212,6 +242,8 @@ def test_full_track_with_estimated_pose():
     assert c["duplicates"] < a["duplicates"] / 10
 
 
+# Checks the scoring itself on a case where the answer is known by construction:
+# one real cone seen twice far apart (-> 1 duplicate) and one ghost (-> 1 false cone).
 def test_scoring_counts_duplicates_and_false_cones():
     cones = {"t1": (10.0, 2.0, "blue")}
     m = ConeMapper(method_b())

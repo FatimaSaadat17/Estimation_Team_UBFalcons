@@ -28,6 +28,9 @@ from cone_mapping.interfaces import ConeObservation, poses_from_dataframe, save_
 
 
 def main(argv=None):
+    # argv lets the tests call main([...]) directly; normally the options come
+    # from the command line.
+    # --- 1. Read the command-line options ---
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--poses", required=True)
     p.add_argument("--observations", required=True)
@@ -37,16 +40,19 @@ def main(argv=None):
     p.add_argument("--bearing-std-deg", type=float, default=1.5, help="Perception bearing noise (deg)")
     a = p.parse_args(argv)
 
+    # --- 2. Load the two input files and check the detections have the right columns ---
     poses = poses_from_dataframe(pd.read_csv(a.poses))
     obs = pd.read_csv(a.observations)
     for col in ("step", "range_m", "bearing_rad", "color"):
         if col not in obs.columns:
             p.error(f"observations missing column {col}")
 
+    # --- 3. Set up the mapper with the chosen method and Perception's noise levels ---
     cfg = {"A": method_a, "B": method_b, "C": method_c}[a.method]()
     cfg.range_std, cfg.bearing_std = a.range_std, np.deg2rad(a.bearing_std_deg)
     mapper = ConeMapper(cfg)
-    skipped = 0
+    # --- 4. Feed the detections in, one scan (time step) at a time ---
+    skipped = 0                          # scans with no matching pose (cannot be placed on the map)
     for k, g in obs.groupby("step"):
         k = int(k)
         if k not in poses:
@@ -56,6 +62,7 @@ def main(argv=None):
         scan = [ConeObservation(float(r.range_m), float(r.bearing_rad), str(r.color)) for r in g.itertuples(index=False)]
         mapper.update(poses[k], scan)
 
+    # --- 5. Save the final map (JSON for Zayd + the same data as CSV) and report ---
     last = max(poses)
     save_map_json(mapper.confirmed(), a.out, poses[last].t, last)
     save_map_csv(mapper.confirmed(), os.path.splitext(a.out)[0] + ".csv")

@@ -13,19 +13,29 @@ Frame convention (agreed in Week 1, unchanged):
 Vehicle frame "base_link": +X forward, +Y left (cone observations are given
 in this frame as range/bearing).
 """
+# The full written description of both hand-overs is in docs/pose_interface.md
+# (Fateen) and docs/map_interface.md (Zayd). If a format changes, change it here
+# and in those documents together.
 from dataclasses import dataclass, field
 import json
 import numpy as np
 import pandas as pd
 
+# Frame names, matching the usual ROS 2 names.
 MAP_FRAME = "map"
 VEHICLE_FRAME = "base_link"
+# Colour labels we expect from Perception.
 COLOURS = ("blue", "yellow", "orange", "big_orange", "unknown")
 
 # Pose covariance used when the estimator does not supply one.
+# 0.05**2 = (5 cm)^2 for x and y, (1 degree)^2 for yaw: only sensible for a
+# good, drift-corrected pose. Ask the estimator for its real covariance.
 DEFAULT_POSE_COV = np.diag([0.05**2, 0.05**2, np.deg2rad(1.0)**2])
 
 
+# -----------------------------------------------------------------------------
+# The three kinds of record passed around
+# -----------------------------------------------------------------------------
 @dataclass
 class PoseEstimate:
     """Vehicle pose in the map frame at one time step (estimator output)."""
@@ -34,18 +44,21 @@ class PoseEstimate:
     x: float                      # metres, map frame
     y: float                      # metres, map frame
     yaw: float                    # radians, CCW from map +X
+    # 3x3 uncertainty of (x, y, yaw). Diagonal = variance of each, off-diagonal =
+    # how their errors are linked. The mapper uses it to size its matching gate.
     cov: np.ndarray = field(default_factory=lambda: DEFAULT_POSE_COV.copy())  # 3x3 [x,y,yaw]
 
     @property
     def vec(self):
+        # The pose as one array [x, y, yaw], handy for maths and tests.
         return np.array([self.x, self.y, self.yaw], float)
 
 
 @dataclass
 class ConeObservation:
     """One cone detection, as Perception reports it (vehicle frame)."""
-    range_m: float
-    bearing_rad: float
+    range_m: float                # straight-line distance from the car, metres
+    bearing_rad: float            # direction from the car's nose, radians, + = left
     colour: str
     truth_id: str | None = None   # simulator-only, used for SCORING ONLY, never by the mapper
 
@@ -53,24 +66,30 @@ class ConeObservation:
 @dataclass
 class MapCone:
     """One cone in the map (mapper output)."""
-    id: int
+    id: int                       # stable id; never reused, kept when duplicates are merged
     x: float
     y: float
     colour: str
     cov: np.ndarray               # 2x2 position covariance, map frame
-    n_obs: int = 1
-    first_step: int = 0
-    last_step: int = 0
-    confirmed: bool = False
+    n_obs: int = 1                # how many sightings were fused into this cone
+    first_step: int = 0           # step when first seen
+    last_step: int = 0            # step when last seen
+    confirmed: bool = False       # True = published to Planning, False = still tentative
 
     @property
     def pos(self):
+        # Position as one array [x, y].
         return np.array([self.x, self.y])
 
 
 # --------------------------------------------------------------------------
 # Pose input (from Fateen)
 # --------------------------------------------------------------------------
+# Column names in the estimator's CSV. The covariance is stored as the six
+# numbers of the upper triangle of the symmetric 3x3 matrix:
+#     | xx   xy   xyaw  |
+#     | .    yy   yyaw  |
+#     | .    .    yawyaw|
 POSE_CSV_COLUMNS = ["step", "t", "x", "y", "yaw"]
 POSE_COV_COLUMNS = ["cov_xx", "cov_xy", "cov_xyaw", "cov_yy", "cov_yyaw", "cov_yawyaw"]
 
@@ -81,6 +100,7 @@ def poses_from_dataframe(df: pd.DataFrame) -> dict:
     Required columns: step, t, x, y, yaw. Optional: the six upper-triangle
     covariance columns. Missing covariance -> DEFAULT_POSE_COV.
     """
+    # Stop early with a clear message if a required column is missing.
     missing = [c for c in POSE_CSV_COLUMNS if c not in df.columns]
     if missing:
         raise ValueError(f"pose table missing columns: {missing}")
@@ -89,6 +109,7 @@ def poses_from_dataframe(df: pd.DataFrame) -> dict:
     for r in df.itertuples(index=False):
         cov = DEFAULT_POSE_COV.copy()
         if has_cov:
+            # Rebuild the full symmetric 3x3 matrix from its upper triangle.
             xx, xy, xa, yy, ya, aa = (getattr(r, c) for c in POSE_COV_COLUMNS)
             cov = np.array([[xx, xy, xa], [xy, yy, ya], [xa, ya, aa]], float)
         out[int(r.step)] = PoseEstimate(int(r.step), float(r.t), float(r.x), float(r.y), float(r.yaw), cov)
@@ -96,6 +117,7 @@ def poses_from_dataframe(df: pd.DataFrame) -> dict:
 
 
 def poses_to_dataframe(poses: dict) -> pd.DataFrame:
+    """The reverse: {step: PoseEstimate} -> table in the agreed CSV format."""
     rows = []
     for k in sorted(poses):
         p = poses[k]
@@ -114,9 +136,12 @@ def map_to_dict(cones, stamp: float, seq: int, confirmed_only: bool = True) -> d
     items = []
     for c in cones:
         if confirmed_only and not c.confirmed:
-            continue
+            continue                      # tentative cones are not published
+        # Values are rounded (0.1 mm for positions) to keep the files readable.
+        # "+ 0.0" turns -0.0 into 0.0 so the JSON never shows "-0.0".
         items.append({"id": int(c.id), "x": round(float(c.x), 4) + 0.0, "y": round(float(c.y), 4) + 0.0,
                       "colour": c.colour,
+                      # 2x2 covariance flattened row by row: [xx, xy, yx, yy]
                       "covariance": [round(float(v), 6) + 0.0 for v in np.asarray(c.cov).ravel()],
                       "n_observations": int(c.n_obs),
                       "last_seen_step": int(c.last_step)})
@@ -126,14 +151,17 @@ def map_to_dict(cones, stamp: float, seq: int, confirmed_only: bool = True) -> d
 
 
 def save_map_json(cones, path, stamp, seq, confirmed_only=True):
+    """Write the map snapshot to a JSON file (format above)."""
     with open(path, "w") as f:
         json.dump(map_to_dict(cones, stamp, seq, confirmed_only), f, indent=2)
 
 
 def save_map_csv(cones, path, confirmed_only=True):
+    """Write the same map as a CSV table (one row per cone), handy for spreadsheets and plots."""
     rows = [{"id": c.id, "x": c.x, "y": c.y, "colour": c.colour,
              "cov_xx": c.cov[0, 0], "cov_xy": c.cov[0, 1], "cov_yy": c.cov[1, 1],
              "n_observations": c.n_obs, "confirmed": c.confirmed}
             for c in cones if (c.confirmed or not confirmed_only)]
+    # Passing the column list keeps the header even when the map is empty.
     pd.DataFrame(rows, columns=["id", "x", "y", "colour", "cov_xx", "cov_xy", "cov_yy",
                                 "n_observations", "confirmed"]).to_csv(path, index=False)

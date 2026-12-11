@@ -7,18 +7,27 @@ Run from the task3_cone_association folder:
 Outputs go to results/ (CSV + JSON metrics, PNG figures, example map exports).
 Everything uses fixed seeds, so every run gives the same numbers.
 """
+# WHAT HAPPENS, IN ORDER (see main() at the bottom):
+#   1. run_everything()   14 scenarios x 3 methods -> one row of scores each
+#   2. parameter_sweep()  try 32 settings of method C to choose the best one
+#   3. ablation()         switch C's parts on one at a time to see what each adds
+#   4. summary.json       totals per method
+#   5. fig_*()            the 10 figures in results/
+#   6. example hand-over files for Zayd (map) and Fateen (pose format)
 import json
 import os
 import sys
 from dataclasses import replace, asdict
 
+# ROOT = the task3_cone_association folder (one level above scripts/).
+# Adding it to sys.path lets Python find the cone_mapping package.
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 import numpy as np                      # noqa: E402
 import pandas as pd                     # noqa: E402
 import matplotlib                       # noqa: E402
-matplotlib.use("Agg")
+matplotlib.use("Agg")                   # draw figures into files, never open windows
 import matplotlib.pyplot as plt         # noqa: E402
 
 from cone_mapping import method_a, method_b, method_c                            # noqa: E402
@@ -26,14 +35,19 @@ from cone_mapping.scenarios import focused_scenarios, full_track_scenario, run  
 from cone_mapping.evaluation import score_map                                   # noqa: E402
 from cone_mapping.interfaces import save_map_json, save_map_csv, poses_to_dataframe  # noqa: E402
 
+# Every output file goes into results/ (created if it does not exist yet).
 RES = os.path.join(ROOT, "results")
 os.makedirs(RES, exist_ok=True)
 
 # Method colours: first three categorical slots of the validated reference palette.
+# (Checked for colour-blind safety; each method keeps the same colour in every figure.)
 METHOD_COLOURS = {"A": "#257de0", "B": "#f47230", "C": "#00b894"}
+# The three methods being compared, by their short letter.
 METHODS = {"A": method_a(), "B": method_b(), "C": method_c()}
+# Colours used to draw the cones themselves on the map plots.
 CONE_COLOURS = {"blue": "#1f5fbf", "yellow": "#e0a800", "orange": "#f47230", "big_orange": "#f47230"}
-INK, GREY, GRID = "#191919", "#666666", "#e6e6e6"
+INK, GREY, GRID = "#191919", "#666666", "#e6e6e6"   # text, axes and grid-line colours
+# One shared style for every figure (font, sizes, no top/right border lines).
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "axes.titlesize": 11,
                      "axes.titleweight": "bold", "axes.spines.top": False, "axes.spines.right": False,
                      "axes.edgecolor": GREY, "axes.labelcolor": INK, "xtick.color": GREY,
@@ -41,24 +55,33 @@ plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "axes.titlesi
 
 
 def save(fig, name):
+    """Save a figure into results/ and free its memory."""
     fig.savefig(os.path.join(RES, name), bbox_inches="tight", facecolor="white")
     plt.close(fig)
 
 
 def short(name):
+    # "A: nearest neighbour" -> "A"  (small helper, currently unused)
     return name.split(":")[0]
 
 
 # ---------------------------------------------------------------- run all
 def run_everything():
-    focused = focused_scenarios()
+    """Run every scenario with every method and score each run.
+
+    Returns the scenarios, one table row of scores per (scenario, method),
+    and the finished mappers (kept so the figures can draw their maps).
+    """
+    focused = focused_scenarios()                       # 5 focused test cases
+    # 9 full-track runs: 3 noise settings x 3 pose sources.
     track = {(s, p): full_track_scenario(s, p) for s in ("base", "high_noise", "dropout")
              for p in ("truth", "ekf", "dr")}
     rows, mappers = [], {}
     for sc in focused + list(track.values()):
         for key, cfg in METHODS.items():
-            m = run(sc, cfg)
-            r = score_map(m, sc.true_cones)
+            m = run(sc, cfg)                            # build the map
+            r = score_map(m, sc.true_cones)             # compare it with the truth
+            # Add labels so the rows can be filtered and grouped later.
             r.update(scenario=sc.name, method_key=key, true_cones_total=len(sc.true_cones),
                      group="focused" if sc in focused else "track", pose_source=sc.pose_source)
             rows.append(r)
@@ -67,8 +90,15 @@ def run_everything():
 
 
 def parameter_sweep(focused, track):
+    """Try 4 x 4 x 2 = 32 settings of method C and rank them by total map errors.
+
+    Uses the 11 runs with a good pose (5 focused + 6 track runs with truth/EKF pose).
+    Dead-reckoning runs are left out: their errors come from pose drift, which
+    no mapper setting can fix, so they would only blur the comparison.
+    """
     scs = focused + [track[(s, p)] for s in ("base", "high_noise", "dropout") for p in ("truth", "ekf")]
     rows = []
+    # mh = sightings needed to publish, to = tentative timeout (steps), mg = merging on/off
     for mh in (1, 2, 3, 4):
         for to in (0, 10, 20, 40):
             for mg in (False, True):
@@ -80,6 +110,7 @@ def parameter_sweep(focused, track):
                         tot[k] += r[k]
                 rows.append(dict(min_hits=mh, tentative_timeout=to, merge=mg, **tot,
                                  map_errors=tot["duplicates"] + tot["false_cones"] + tot["missed_cones"]))
+    # Best first: fewest map errors, ties broken by fewest split sightings.
     df = pd.DataFrame(rows).sort_values(["map_errors", "split_sightings"]).reset_index(drop=True)
     df.to_csv(os.path.join(RES, "parameter_sweep.csv"), index=False)
     return df
@@ -87,6 +118,7 @@ def parameter_sweep(focused, track):
 
 def ablation(focused, track):
     """What each part of method C contributes (same 11 scenarios as the sweep)."""
+    # Start from B and add C's two extras one at a time, then both together.
     scs = focused + [track[(s, p)] for s in ("base", "high_noise", "dropout") for p in ("truth", "ekf")]
     cfgs = {"A: nearest neighbour (Week 1 rule)": method_a(),
             "B: GNN Mahalanobis": method_b(),
@@ -110,18 +142,24 @@ def ablation(focused, track):
 # ---------------------------------------------------------------- figures
 def grouped_bars(ax, groups, values, fmt="{:.0f}", ref=None):
     """values: {method_key: [v per group]} -> grouped bars with value labels."""
+    # One cluster of 3 bars (A, B, C) per group, side by side.
     n = len(METHODS)
-    w = 0.8 / n
-    x = np.arange(len(groups))
+    w = 0.8 / n                       # bar width: the cluster fills 80 % of each slot
+    x = np.arange(len(groups))        # centre of each cluster
     for i, key in enumerate(METHODS):
         vals = values[key]
+        # Shift each method's bar left/right of the cluster centre.
         bars = ax.bar(x + (i - (n - 1) / 2) * w, vals, w * 0.92, color=METHOD_COLOURS[key],
                       label=METHODS[key].name, edgecolor="white", linewidth=1)
+        # Print each value on top of its bar, so the chart can be read without
+        # judging bar heights or relying on colour.
         for b, v in zip(bars, vals):
             ax.text(b.get_x() + b.get_width() / 2, b.get_height(), fmt.format(v),
                     ha="center", va="bottom", fontsize=7, color=INK)
+    # Leave 28 % headroom above the tallest bar so the legend never covers a label.
     top = max(max(v) for v in values.values())
     ax.set_ylim(0, top * 1.28 if top > 0 else 1)
+    # Optional dashed reference line (e.g. the 46 real cones).
     if ref is not None:
         ax.axhline(ref, color=INK, lw=1, ls="--", label=f"{ref} real cones")
     ax.set_xticks(x)
@@ -131,6 +169,7 @@ def grouped_bars(ax, groups, values, fmt="{:.0f}", ref=None):
 
 
 def fig_focused(df):
+    """Figures 01 and 02: map errors and incorrect association rate per focused scenario."""
     f = df[df.group == "focused"]
     order = list(dict.fromkeys(f.scenario))
     labels = [s.replace("_", "\n") for s in order]
@@ -154,6 +193,7 @@ def fig_focused(df):
 
 
 def fig_track(df):
+    """Figures 03 and 04: full track, cones in the map and incorrect association rate."""
     t = df[df.group == "track"]
     order = [f"track_{s}_{p}" for s in ("base", "high_noise", "dropout") for p in ("truth", "ekf", "dr")]
     labels = [o.replace("track_", "").replace("high_noise", "high noise").replace("_", "\n") for o in order]
@@ -176,16 +216,26 @@ def fig_track(df):
 
 
 def draw_map(ax, sc, m, title, zoom=None):
+    """Draw one map: real cones as rings, published map cones as marks on top.
+
+    Map cones are coloured by what the scoring decided they are:
+    correct (cone colour, dot), duplicate (red X) or false (black x).
+    zoom = ((xmin, xmax), (ymin, ymax)) to show only part of the track.
+    """
     metrics, labels = score_map(m, sc.true_cones, return_labels=True)
+    # The car's real path, as a light grey line underneath everything.
     if sc.true_path is not None:
         ax.plot(sc.true_path[:, 0], sc.true_path[:, 1], color=GRID, lw=2, zorder=1)
+    # Real cones: hollow rings in their own colour.
     for tid, (x, y, col) in sc.true_cones.items():
         ax.scatter(x, y, s=60, facecolors="none", edgecolors=CONE_COLOURS.get(col, GREY), linewidths=1.2, zorder=2)
+    # Marker shape per label (shape as well as colour, so it reads without colour too).
     styles = {"correct": dict(marker="o", s=14), "duplicate": dict(marker="X", s=60), "false": dict(marker="x", s=40)}
     for c in m.confirmed():
         kind = labels[c.id]
         colour = "#ec4647" if kind == "duplicate" else ("#191919" if kind == "false" else CONE_COLOURS.get(c.colour, GREY))
         ax.scatter(c.x, c.y, color=colour, zorder=3, **styles[kind])
+    # Equal scale on both axes, so distances look right (1 m across = 1 m up).
     ax.set_aspect("equal", "box")
     if zoom:
         ax.set_xlim(*zoom[0])
@@ -198,6 +248,7 @@ def draw_map(ax, sc, m, title, zoom=None):
 
 
 def map_legend(fig):
+    """One shared legend under a row of map panels."""
     from matplotlib.lines import Line2D
     h = [Line2D([], [], marker="o", ls="", mfc="none", mec=GREY, ms=8, label="real cone"),
          Line2D([], [], marker="o", ls="", color=CONE_COLOURS["blue"], ms=4, label="map cone (one per real cone)"),
@@ -207,6 +258,9 @@ def map_legend(fig):
 
 
 def fig_maps(mappers):
+    """Figures 05-08: side-by-side map plots."""
+    # Figures 05-07: the same scenario mapped by A, B and C (one panel each).
+    # Each entry: (scenario, file name, title, zoom area, figure size in inches).
     for scen, fname, title, zoom, size in [
         ("track_high_noise_ekf", "fig05_maps_high_noise_ekf.png",
          "Full track, high noise, estimated (EKF) pose", None, (15, 4.0)),
@@ -224,6 +278,8 @@ def fig_maps(mappers):
         fig.tight_layout()
         save(fig, fname)
 
+    # Figure 08: the same method (C) fed three different poses. Shows that map
+    # quality depends on the pose more than on the matching rule.
     fig, axes = plt.subplots(1, 3, figsize=(15, 4.0))
     for ax, src, label in zip(axes, ("truth", "ekf", "dr"),
                               ("perfect pose (upper bound)", "estimated pose (EKF)", "dead reckoning pose (drifts)")):
@@ -236,13 +292,18 @@ def fig_maps(mappers):
 
 
 def fig_stability(mappers):
+    """Figure 09: how many cones each method has published at every moment of the lap,
+    compared with how many real cones the car has seen so far. A good map follows
+    the dashed line; a map that keeps climbing above it is collecting duplicates."""
     fig, ax = plt.subplots(figsize=(9, 4))
     sc = mappers[("track_high_noise_ekf", "A")][0]
     for key in METHODS:
         m = mappers[("track_high_noise_ekf", key)][1]
-        h = np.array(m.history)
+        h = np.array(m.history)          # rows of (step, published cones, all cones)
+        # step * 0.2 = time in seconds (5 scans per second).
         ax.plot(h[:, 0] * 0.2, h[:, 1], color=METHOD_COLOURS[key], lw=2, label=METHODS[key].name)
         ax.text(h[-1, 0] * 0.2 + 0.4, h[-1, 1], f"{key}: {h[-1, 1]}", va="center", fontsize=8, color=INK)
+    # Reference line: running count of distinct real cones detected so far (from the truth ids).
     seen, real = set(), []
     for k in sorted(sc.scans):
         seen.update(o.truth_id for o in sc.scans[k] if o.truth_id)
@@ -258,6 +319,7 @@ def fig_stability(mappers):
 
 
 def fig_sweep(sweep):
+    """Figure 10: the 12 best method-C settings from the sweep, best at the top."""
     top = sweep.head(12).copy()
     labels = [f"hits {r.min_hits}, timeout {r.tentative_timeout}, merge {'on' if r.merge else 'off'}"
               for r in top.itertuples()]
@@ -276,6 +338,7 @@ def fig_sweep(sweep):
 
 # ---------------------------------------------------------------- main
 def main():
+    # 1. Run and score everything; save one row per (scenario, method).
     focused, track, df, mappers = run_everything()
     cols = ["scenario", "method", "pose_source", "map_cones", "true_cones_seen", "true_cones_total", "duplicates",
             "false_cones", "missed_cones", "merged_cones", "real_sightings", "wrong_associations",
@@ -283,9 +346,12 @@ def main():
             "position_rmse_m", "position_max_m"]
     df[cols].to_csv(os.path.join(RES, "metrics_all.csv"), index=False)
 
+    # 2-3. Choose method C's settings, and measure what each of its parts adds.
     sweep = parameter_sweep(focused, track)
     abl = ablation(focused, track)
 
+    # 4. Totals per method over the runs with a good pose (dead reckoning excluded,
+    #    see parameter_sweep for why).
     summary = {}
     for key in METHODS:
         d = df[df.method_key == key]
@@ -306,13 +372,14 @@ def main():
                    "methods": summary,
                    "best_sweep_settings": sweep.head(3).to_dict(orient="records")}, f, indent=2, default=float)
 
+    # 5. Figures.
     fig_focused(df)
     fig_track(df)
     fig_maps(mappers)
     fig_stability(mappers)
     fig_sweep(sweep)
 
-    # Example hand-over files: map for Zayd, pose input format for Fateen.
+    # 6. Example hand-over files: map for Zayd, pose input format for Fateen.
     for setting in ("base", "high_noise"):
         sc, m = mappers[(f"track_{setting}_ekf", "C")]
         last = max(sc.poses)
@@ -321,6 +388,7 @@ def main():
     sc, _ = mappers[("track_base_ekf", "C")]
     poses_to_dataframe(sc.poses).to_csv(os.path.join(RES, "example_estimator_poses_base.csv"), index=False)
 
+    # Print a short version of the results in the terminal.
     show = df[cols[:3] + ["map_cones", "duplicates", "false_cones", "missed_cones", "incorrect_association_rate"]]
     print(show.round(3).to_string(index=False))
     print("\nWhat each part contributes (11 scenarios):")
