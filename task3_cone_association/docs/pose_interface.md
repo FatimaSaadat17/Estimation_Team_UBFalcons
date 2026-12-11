@@ -2,6 +2,15 @@
 
 **Status:** proposal from the mapping side, to agree with Fateen.
 
+## Checklist: what I need from Fateen
+1. **A pose for every scan:** `x`, `y`, `yaw` of the car, at the **same moment** each set of cone detections was taken. Use the same `step` numbers (offline) or timestamps (online). If the estimator runs at a different rate from Perception, the pose must be interpolated to the detection time.
+2. **In the agreed frame:** `map` frame, origin = the car's pose at the start, +X = initial forward, +Y = left, yaw counter-clockwise positive in radians, wrapped to [-π, π). Metres and seconds.
+3. **The pose uncertainty:** the 3×3 covariance of (x, y, yaw) at every step. It should be **honest**: it must grow when the estimate drifts. Too small and the map gets duplicates; too large and nearby cones merge.
+4. **Corrected, not just dead reckoning:** if the filter only integrates speed and yaw rate (and IMU), the pose drifts. The map then ends up metres off (2.8 m in our test) whatever matching method is used. An observation update (cones, or another absolute reference) is needed.
+5. **From the same run as the detections:** the same simulated dataset (same seed) or the same recording.
+6. **No ground truth inside:** the estimate must not use simulator truth. Truth may only be used to score it.
+7. **Format:** a CSV with the columns below (offline), or `geometry_msgs/PoseWithCovarianceStamped` in frame `map` (online, ROS 2). A small example from his real filter output would let me check it plugs in.
+
 ## What the mapper needs from the estimator
 One row per time step, as CSV (offline) or the matching ROS 2 message (online):
 

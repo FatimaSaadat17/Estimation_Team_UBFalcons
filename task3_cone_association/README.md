@@ -14,11 +14,31 @@ From this folder (`task3_cone_association/`):
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q                 # 23 tests
+python -m pytest -q                 # 24 tests
 python scripts/run_task3.py         # all scenarios, metrics, figures -> results/  (~25 s)
 ```
 
 Every scenario uses fixed random seeds, so the numbers below are reproduced exactly.
+
+## Watch the map being built
+
+![The cone map being built scan by scan: method A (left) fills with red duplicates, method C (right) stays close to the 46 real cones](results/mapping_animation.gif)
+
+One lap of the Week 1 track (high noise, estimated pose), replayed scan by scan with **method A (left)** and **method C (right)**.
+- **Faint rings:** the real cones.
+- **Arrow and grey line:** the car's estimated pose and path.
+- **Thin lines:** the cones detected in the current scan.
+- **Filled dots:** published cones.
+- **Hollow grey dots:** tentative cones, not yet seen 3 times.
+- **Red X:** a duplicate.
+
+The counters under each panel update live.
+
+```bash
+python scripts/animate_mapping.py            # remake results/mapping_animation.gif (~1 min)
+python scripts/animate_mapping.py --show     # play it live in a window
+python scripts/animate_mapping.py --setting base --pose dr --methods A B C   # other cases
+```
 
 ---
 
@@ -33,7 +53,7 @@ Every scenario uses fixed random seeds, so the numbers below are reproduced exac
 | Run the comparison, measure duplicates and incorrect associations | `results/metrics_all.csv`, figures 01–04 |
 | Choose the more reliable method, tighten the map logic | [Choice](#5-choice-method-c), `results/parameter_sweep.csv`, `results/ablation.csv` |
 | Connect the map to the estimated pose | `scenarios.ekf_poses` + `scripts/map_from_csv.py`, figure 08 |
-| Map plots and summary figures | `results/fig01`–`fig10` |
+| Map plots and summary figures | `results/fig01`–`fig10`, animation `results/mapping_animation.gif` |
 | Hand the map format to Zayd | `docs/map_interface.md`, `results/map_track_*_ekf.json` |
 
 ---
@@ -189,8 +209,9 @@ task3_cone_association/
 │   └── evaluation.py     scoring against ground truth (evaluation only)
 ├── scripts/
 │   ├── run_task3.py      run everything, write results/ and figures
+│   ├── animate_mapping.py  watch the map being built (GIF or live window)
 │   └── map_from_csv.py   build a map from estimator pose CSV + detections CSV
-├── tests/test_task3.py   23 tests
+├── tests/test_task3.py   24 tests
 ├── docs/                 map_interface.md (Zayd), pose_interface.md (Fateen)
 └── results/              metrics CSV/JSON, figures, example map exports
 ```

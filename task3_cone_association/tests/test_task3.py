@@ -252,3 +252,14 @@ def test_scoring_counts_duplicates_and_false_cones():
     m.update(pose(3), [seen_from(pose(3), 5, -5, "yellow")])     # false detection
     r = score_map(m, cones)
     assert r["duplicates"] == 1 and r["false_cones"] == 1 and r["missed_cones"] == 0
+
+
+# The animation script runs and writes a GIF (only 6 scans here, to keep the test fast).
+def test_animation_script_writes_a_gif(tmp_path):
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import animate_mapping
+    out = tmp_path / "anim.gif"
+    replays = animate_mapping.main(["--setting", "base", "--pose", "truth", "--methods", "A", "C",
+                                    "--max-steps", "6", "--fps", "2", "--out", str(out)])
+    assert out.exists() and out.stat().st_size > 0
+    assert [rp.done for rp in replays] == [6, 6]
