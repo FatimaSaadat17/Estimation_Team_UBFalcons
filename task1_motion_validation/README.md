@@ -2,6 +2,8 @@
 
 **UB Falcons Estimation & Mapping · Fatima · Weeks 2–3**
 
+[Step-by-step guide for the team](TEAM_GUIDE.md)
+
 ## Sprint review
 
 Across 30 paired synthetic runs, the Week 1 EKF-SLAM reference lowered position RMSE, final position error, and mean absolute heading error on every run. It replayed the same noisy speed and yaw-rate readings as dead reckoning and used simulated cone range and bearing for measurement updates. Fateen’s Task 2 comparison is pending his pose exports for these recordings.
