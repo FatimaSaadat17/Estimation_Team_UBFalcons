@@ -10,7 +10,7 @@ Each member branch starts from the same reviewed tree. Use the matching row on y
 | --- | --- | --- | --- |
 | fatima | [Cone checks](weeks/week-01/fatima/) | [Noise model](weeks/week-02/fatima/) | [Paired scores](weeks/week-03/fatima/) |
 | fateen | [Frames](weeks/week-01/fateen/) | [EKF design](weeks/week-02/fateen/) | [Results and report](weeks/week-03/fateen/) |
-| moazzam | [Motion](weeks/week-01/moazzam/) | [Association](weeks/week-02/moazzam/) | [Map comparison](weeks/week-03/moazzam/) |
+| moazzam/team | [Motion](weeks/week-01/moazzam/) | [Association](weeks/week-02/moazzam/) | [Map comparison](weeks/week-03/moazzam/) |
 | zayd | [Reference checks](weeks/week-01/zayd/) | [Map contract](weeks/week-02/zayd/) | [ROS 2 handoff](weeks/week-03/zayd/) |
 
 Use **main** for integration. Open pull requests from the named branches into main. Keep new weekly notes and deliverables under `weeks/week-NN/member/`. The original `moazzam/task3-cone-association` branch retains the earlier mapper snapshot.
