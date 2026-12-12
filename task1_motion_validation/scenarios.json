@@ -1,0 +1,24 @@
+{
+  "dt_s": 0.1,
+  "steps": 80,
+  "seeds": [42, 43, 44, 45, 46, 47, 48, 49, 50, 51],
+  "motion": {
+    "straight": {"speed_mps": 2.0, "yaw_rate_rps": 0.0},
+    "turning": {"speed_mps": 2.0, "yaw_rate_rps": 1.5707963267948966},
+    "stationary": {"speed_mps": 0.0, "yaw_rate_rps": 0.0}
+  },
+  "odometry": {
+    "speed_bias_mps": 0.075,
+    "speed_std_mps": 0.13,
+    "yaw_rate_bias_rps": 0.008,
+    "yaw_rate_std_rps": 0.012
+  },
+  "cone_sensor": {
+    "range_std_m": 0.16,
+    "bearing_std_deg": 1.5,
+    "detection_probability": 0.85,
+    "min_range_m": 0.8,
+    "max_range_m": 16.0,
+    "half_fov_deg": 95.0
+  }
+}
