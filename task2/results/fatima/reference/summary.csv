@@ -1,0 +1,10 @@
+scenario,metric,seeds,dead_reckoning_mean,ekf_mean,ekf_better,tied,ekf_worse,ekf_label
+straight,position_rmse_m,10,0.419376194,0.092087400,10,0,0,Week 1 EKF-SLAM
+straight,final_position_error_m,10,0.814364713,0.158273054,10,0,0,Week 1 EKF-SLAM
+straight,heading_mae_deg,10,1.807192318,0.771309383,10,0,0,Week 1 EKF-SLAM
+turning,position_rmse_m,10,0.103440091,0.065856348,10,0,0,Week 1 EKF-SLAM
+turning,final_position_error_m,10,0.153053714,0.082932609,10,0,0,Week 1 EKF-SLAM
+turning,heading_mae_deg,10,1.807192318,1.006799393,10,0,0,Week 1 EKF-SLAM
+stationary,position_rmse_m,10,0.350841365,0.057213781,10,0,0,Week 1 EKF-SLAM
+stationary,final_position_error_m,10,0.625828568,0.063768961,10,0,0,Week 1 EKF-SLAM
+stationary,heading_mae_deg,10,1.807192318,0.576260098,10,0,0,Week 1 EKF-SLAM

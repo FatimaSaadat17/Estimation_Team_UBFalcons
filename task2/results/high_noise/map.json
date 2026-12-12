@@ -1,0 +1,657 @@
+{
+  "header": {
+    "frame_id": "map",
+    "stamp": 30.0,
+    "seq": 150,
+    "units": {
+      "position": "m",
+      "covariance": "m^2"
+    }
+  },
+  "cones": [
+    {
+      "id": 0,
+      "x": 3.209,
+      "y": -2.2986,
+      "colour": "yellow",
+      "covariance": [
+        0.01,
+        0.0,
+        0.0,
+        0.01
+      ],
+      "n_observations": 18,
+      "last_seen_step": 150
+    },
+    {
+      "id": 1,
+      "x": 7.9838,
+      "y": 2.2361,
+      "colour": "blue",
+      "covariance": [
+        0.01,
+        0.0,
+        0.0,
+        0.01
+      ],
+      "n_observations": 27,
+      "last_seen_step": 150
+    },
+    {
+      "id": 2,
+      "x": 8.31,
+      "y": -2.2144,
+      "colour": "yellow",
+      "covariance": [
+        0.01,
+        0.0,
+        0.0,
+        0.01
+      ],
+      "n_observations": 17,
+      "last_seen_step": 150
+    },
+    {
+      "id": 3,
+      "x": 12.8837,
+      "y": 2.0368,
+      "colour": "blue",
+      "covariance": [
+        0.01,
+        0.0,
+        0.0,
+        0.01
+      ],
+      "n_observations": 22,
+      "last_seen_step": 150
+    },
+    {
+      "id": 4,
+      "x": 13.021,
+      "y": -2.2245,
+      "colour": "yellow",
+      "covariance": [
+        0.010064,
+        0.000372,
+        0.000372,
+        0.012173
+      ],
+      "n_observations": 17,
+      "last_seen_step": 150
+    },
+    {
+      "id": 6,
+      "x": 2.6952,
+      "y": 15.5353,
+      "colour": "blue",
+      "covariance": [
+        0.01,
+        0.0,
+        0.0,
+        0.01
+      ],
+      "n_observations": 25,
+      "last_seen_step": 150
+    },
+    {
+      "id": 7,
+      "x": 18.6186,
+      "y": 2.0987,
+      "colour": "blue",
+      "covariance": [
+        0.010164,
+        -0.000371,
+        -0.000371,
+        0.010839
+      ],
+      "n_observations": 22,
+      "last_seen_step": 93
+    },
+    {
+      "id": 8,
+      "x": 18.5623,
+      "y": -2.2786,
+      "colour": "yellow",
+      "covariance": [
+        0.010084,
+        0.000694,
+        0.000694,
+        0.015744
+      ],
+      "n_observations": 16,
+      "last_seen_step": 23
+    },
+    {
+      "id": 9,
+      "x": 7.4171,
+      "y": 15.5145,
+      "colour": "blue",
+      "covariance": [
+        0.010212,
+        -5e-05,
+        -5e-05,
+        0.010012
+      ],
+      "n_observations": 19,
+      "last_seen_step": 106
+    },
+    {
+      "id": 10,
+      "x": 23.3918,
+      "y": 2.1522,
+      "colour": "blue",
+      "covariance": [
+        0.010132,
+        -0.000576,
+        -0.000576,
+        0.012507
+      ],
+      "n_observations": 25,
+      "last_seen_step": 86
+    },
+    {
+      "id": 11,
+      "x": 23.3777,
+      "y": -2.2043,
+      "colour": "yellow",
+      "covariance": [
+        0.010203,
+        0.001723,
+        0.001723,
+        0.024637
+      ],
+      "n_observations": 15,
+      "last_seen_step": 29
+    },
+    {
+      "id": 12,
+      "x": 12.9742,
+      "y": 15.2511,
+      "colour": "blue",
+      "covariance": [
+        0.010077,
+        -5.7e-05,
+        -5.7e-05,
+        0.010042
+      ],
+      "n_observations": 22,
+      "last_seen_step": 99
+    },
+    {
+      "id": 13,
+      "x": 29.0305,
+      "y": 2.0437,
+      "colour": "blue",
+      "covariance": [
+        0.010113,
+        -0.001018,
+        -0.001018,
+        0.019129
+      ],
+      "n_observations": 22,
+      "last_seen_step": 80
+    },
+    {
+      "id": 14,
+      "x": 29.0302,
+      "y": -2.2487,
+      "colour": "yellow",
+      "covariance": [
+        0.010158,
+        0.001542,
+        0.001542,
+        0.025072
+      ],
+      "n_observations": 19,
+      "last_seen_step": 36
+    },
+    {
+      "id": 15,
+      "x": 17.937,
+      "y": 15.3922,
+      "colour": "blue",
+      "covariance": [
+        0.010898,
+        -0.000924,
+        -0.000924,
+        0.01095
+      ],
+      "n_observations": 24,
+      "last_seen_step": 93
+    },
+    {
+      "id": 16,
+      "x": 33.3819,
+      "y": 2.1436,
+      "colour": "blue",
+      "covariance": [
+        0.010098,
+        -0.001315,
+        -0.001315,
+        0.027719
+      ],
+      "n_observations": 21,
+      "last_seen_step": 75
+    },
+    {
+      "id": 17,
+      "x": 34.1245,
+      "y": -2.1678,
+      "colour": "yellow",
+      "covariance": [
+        0.010171,
+        0.002125,
+        0.002125,
+        0.036363
+      ],
+      "n_observations": 17,
+      "last_seen_step": 42
+    },
+    {
+      "id": 18,
+      "x": 22.537,
+      "y": 15.2195,
+      "colour": "blue",
+      "covariance": [
+        0.011545,
+        -0.001707,
+        -0.001707,
+        0.011886
+      ],
+      "n_observations": 25,
+      "last_seen_step": 87
+    },
+    {
+      "id": 19,
+      "x": 36.6885,
+      "y": 3.4,
+      "colour": "blue",
+      "covariance": [
+        0.010912,
+        -0.006026,
+        -0.006026,
+        0.04982
+      ],
+      "n_observations": 14,
+      "last_seen_step": 48
+    },
+    {
+      "id": 20,
+      "x": 39.545,
+      "y": -0.0552,
+      "colour": "yellow",
+      "covariance": [
+        0.010003,
+        -0.000327,
+        -0.000327,
+        0.044857
+      ],
+      "n_observations": 18,
+      "last_seen_step": 48
+    },
+    {
+      "id": 21,
+      "x": 38.8965,
+      "y": 6.9496,
+      "colour": "blue",
+      "covariance": [
+        0.012627,
+        -0.008686,
+        -0.008686,
+        0.038727
+      ],
+      "n_observations": 19,
+      "last_seen_step": 54
+    },
+    {
+      "id": 22,
+      "x": 28.2247,
+      "y": 15.3113,
+      "colour": "blue",
+      "covariance": [
+        0.011439,
+        -0.002095,
+        -0.002095,
+        0.013051
+      ],
+      "n_observations": 30,
+      "last_seen_step": 80
+    },
+    {
+      "id": 23,
+      "x": 38.7838,
+      "y": 10.4847,
+      "colour": "blue",
+      "covariance": [
+        0.013256,
+        -0.006969,
+        -0.006969,
+        0.024918
+      ],
+      "n_observations": 27,
+      "last_seen_step": 61
+    },
+    {
+      "id": 24,
+      "x": 43.1662,
+      "y": 5.866,
+      "colour": "yellow",
+      "covariance": [
+        0.011824,
+        -0.008247,
+        -0.008247,
+        0.047294
+      ],
+      "n_observations": 19,
+      "last_seen_step": 55
+    },
+    {
+      "id": 25,
+      "x": 36.4289,
+      "y": 13.8897,
+      "colour": "blue",
+      "covariance": [
+        0.014206,
+        -0.00634,
+        -0.00634,
+        0.019557
+      ],
+      "n_observations": 28,
+      "last_seen_step": 68
+    },
+    {
+      "id": 26,
+      "x": 33.1198,
+      "y": 15.2427,
+      "colour": "blue",
+      "covariance": [
+        0.013228,
+        -0.004222,
+        -0.004222,
+        0.015523
+      ],
+      "n_observations": 30,
+      "last_seen_step": 74
+    },
+    {
+      "id": 27,
+      "x": 43.0974,
+      "y": 11.7453,
+      "colour": "yellow",
+      "covariance": [
+        0.018023,
+        -0.018601,
+        -0.018601,
+        0.053126
+      ],
+      "n_observations": 15,
+      "last_seen_step": 61
+    },
+    {
+      "id": 28,
+      "x": 39.0043,
+      "y": 17.3528,
+      "colour": "yellow",
+      "covariance": [
+        0.023069,
+        -0.019485,
+        -0.019485,
+        0.039052
+      ],
+      "n_observations": 15,
+      "last_seen_step": 68
+    },
+    {
+      "id": 29,
+      "x": 33.346,
+      "y": 19.849,
+      "colour": "yellow",
+      "covariance": [
+        0.026935,
+        -0.01541,
+        -0.01541,
+        0.027819
+      ],
+      "n_observations": 15,
+      "last_seen_step": 73
+    },
+    {
+      "id": 30,
+      "x": 28.1404,
+      "y": 19.7297,
+      "colour": "yellow",
+      "covariance": [
+        0.018168,
+        -0.00736,
+        -0.00736,
+        0.016632
+      ],
+      "n_observations": 20,
+      "last_seen_step": 79
+    },
+    {
+      "id": 31,
+      "x": 22.6709,
+      "y": 19.6295,
+      "colour": "yellow",
+      "covariance": [
+        0.01594,
+        -0.005092,
+        -0.005092,
+        0.014364
+      ],
+      "n_observations": 18,
+      "last_seen_step": 87
+    },
+    {
+      "id": 32,
+      "x": 17.8326,
+      "y": 19.6755,
+      "colour": "yellow",
+      "covariance": [
+        0.014995,
+        -0.00395,
+        -0.00395,
+        0.013123
+      ],
+      "n_observations": 16,
+      "last_seen_step": 93
+    },
+    {
+      "id": 33,
+      "x": 13.0546,
+      "y": 19.8847,
+      "colour": "yellow",
+      "covariance": [
+        0.01261,
+        -0.001839,
+        -0.001839,
+        0.011295
+      ],
+      "n_observations": 17,
+      "last_seen_step": 99
+    },
+    {
+      "id": 34,
+      "x": 7.412,
+      "y": 20.0183,
+      "colour": "yellow",
+      "covariance": [
+        0.012537,
+        -0.000896,
+        -0.000896,
+        0.010316
+      ],
+      "n_observations": 15,
+      "last_seen_step": 106
+    },
+    {
+      "id": 35,
+      "x": 2.6101,
+      "y": 20.0687,
+      "colour": "yellow",
+      "covariance": [
+        0.011898,
+        0.000381,
+        0.000381,
+        0.010077
+      ],
+      "n_observations": 16,
+      "last_seen_step": 112
+    },
+    {
+      "id": 36,
+      "x": -2.1817,
+      "y": 15.1982,
+      "colour": "blue",
+      "covariance": [
+        0.01028,
+        0.000431,
+        0.000431,
+        0.010665
+      ],
+      "n_observations": 15,
+      "last_seen_step": 119
+    },
+    {
+      "id": 37,
+      "x": -3.6534,
+      "y": 19.4091,
+      "colour": "yellow",
+      "covariance": [
+        0.0113,
+        0.001033,
+        0.001033,
+        0.010821
+      ],
+      "n_observations": 18,
+      "last_seen_step": 119
+    },
+    {
+      "id": 38,
+      "x": -5.081,
+      "y": 12.8024,
+      "colour": "blue",
+      "covariance": [
+        0.010068,
+        -0.000327,
+        -0.000327,
+        0.011564
+      ],
+      "n_observations": 18,
+      "last_seen_step": 123
+    },
+    {
+      "id": 39,
+      "x": -6.5326,
+      "y": 9.7255,
+      "colour": "blue",
+      "covariance": [
+        0.01,
+        0.0,
+        0.0,
+        0.01
+      ],
+      "n_observations": 24,
+      "last_seen_step": 131
+    },
+    {
+      "id": 40,
+      "x": 3.2065,
+      "y": 2.0663,
+      "colour": "blue",
+      "covariance": [
+        0.01,
+        0.0,
+        0.0,
+        0.01
+      ],
+      "n_observations": 28,
+      "last_seen_step": 150
+    },
+    {
+      "id": 41,
+      "x": -8.4935,
+      "y": 16.0016,
+      "colour": "yellow",
+      "covariance": [
+        0.011266,
+        0.001901,
+        0.001901,
+        0.012856
+      ],
+      "n_observations": 15,
+      "last_seen_step": 124
+    },
+    {
+      "id": 42,
+      "x": -5.7745,
+      "y": 5.7028,
+      "colour": "blue",
+      "covariance": [
+        0.01,
+        0.0,
+        0.0,
+        0.01
+      ],
+      "n_observations": 27,
+      "last_seen_step": 138
+    },
+    {
+      "id": 43,
+      "x": -10.9001,
+      "y": 10.489,
+      "colour": "yellow",
+      "covariance": [
+        0.010174,
+        0.000354,
+        0.000354,
+        0.01072
+      ],
+      "n_observations": 17,
+      "last_seen_step": 131
+    },
+    {
+      "id": 44,
+      "x": -3.4688,
+      "y": 3.1771,
+      "colour": "blue",
+      "covariance": [
+        0.01,
+        0.0,
+        0.0,
+        0.01
+      ],
+      "n_observations": 28,
+      "last_seen_step": 144
+    },
+    {
+      "id": 45,
+      "x": -9.8511,
+      "y": 3.745,
+      "colour": "yellow",
+      "covariance": [
+        0.01,
+        0.0,
+        0.0,
+        0.01
+      ],
+      "n_observations": 21,
+      "last_seen_step": 138
+    },
+    {
+      "id": 46,
+      "x": -5.7519,
+      "y": -0.6589,
+      "colour": "yellow",
+      "covariance": [
+        0.01,
+        0.0,
+        0.0,
+        0.01
+      ],
+      "n_observations": 18,
+      "last_seen_step": 144
+    }
+  ]
+}

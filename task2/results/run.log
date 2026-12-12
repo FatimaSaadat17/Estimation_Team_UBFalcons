@@ -1,0 +1,20 @@
+C: GNN + map management: 46 cones published (0 still tentative); 0 scans skipped for missing pose -> task2/results/base/map.json
+C: GNN + map management: 46 cones published (0 still tentative); 0 scans skipped for missing pose -> task2/results/high_noise/map.json
+C: GNN + map management: 46 cones published (0 still tentative); 0 scans skipped for missing pose -> task2/results/dropout/map.json
+       run  detections  updates  scans     dr_m    dr_deg    ekf_m  ekf_deg
+      base         950      904    150 2.795691  7.707524 0.318678 0.788426
+high_noise         936      889    150 5.955401 16.562899 0.363080 1.032759
+   dropout         418      371    145 3.031335  7.854071 0.217204 0.714563
+  straight         727      703    142 2.775568  6.200893 0.096698 0.437758
+   turning        1116     1099    150 0.804100  6.416513 0.060743 0.450246
+stationary         769      763    150 1.325024  8.086366 0.034837 0.561757
+       run source  map_cones  duplicates  missed_cones  position_rmse_m
+      base     dr         54           8             0         2.795538
+      base    ekf         46           0             0         0.159315
+      base  task2         46           0             0         0.314450
+high_noise     dr         56          10             0         6.048439
+high_noise    ekf         49           3             0         0.781046
+high_noise  task2         46           0             0         0.377085
+   dropout     dr         50           4             0         3.071284
+   dropout    ekf         47           1             0         0.619800
+   dropout  task2         46           0             0         0.220389

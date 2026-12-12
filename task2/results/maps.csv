@@ -1,0 +1,10 @@
+run,source,method,map_cones,true_cones_seen,duplicates,false_cones,missed_cones,merged_cones,real_sightings,wrong_associations,split_sightings,unpublished_sightings,incorrect_association_rate,position_rmse_m,position_max_m
+base,dr,C: GNN + map management,54,46,8,0,0,0,950,0,45,0,0.04736842105263158,2.7955376597380246,5.782847663865288
+base,ekf,C: GNN + map management,46,46,0,0,0,0,950,0,0,0,0.0,0.1593148180657239,0.29855764985900773
+base,task2,C: GNN + map management,46,46,0,0,0,0,950,0,0,0,0.0,0.3144501893064362,0.6441119231694928
+high_noise,dr,C: GNN + map management,56,46,10,0,0,2,936,5,59,3,0.06859592711682744,6.048438646458975,12.256511777043505
+high_noise,ekf,C: GNN + map management,49,46,3,0,0,0,936,0,14,7,0.015069967707212056,0.7810463224766183,1.2588576236142166
+high_noise,task2,C: GNN + map management,46,46,0,0,0,0,936,0,0,2,0.0,0.37708524604624627,0.7822352396332616
+dropout,dr,C: GNN + map management,50,46,4,0,0,1,418,2,15,10,0.041666666666666664,3.071283876971087,6.2745144765478775
+dropout,ekf,C: GNN + map management,47,46,1,0,0,0,418,0,5,8,0.012195121951219513,0.6197999141117271,1.0921382464255138
+dropout,task2,C: GNN + map management,46,46,0,0,0,0,418,0,0,6,0.0,0.2203892811007607,0.4692276265967935

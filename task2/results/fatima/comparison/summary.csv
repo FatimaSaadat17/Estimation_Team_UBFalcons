@@ -1,0 +1,10 @@
+scenario,metric,seeds,dead_reckoning_mean,ekf_mean,ekf_better,tied,ekf_worse,ekf_label
+straight,position_rmse_m,10,0.419376194,0.056577737,10,0,0,Fateen Task 2 EKF
+straight,final_position_error_m,10,0.814364713,0.081717589,10,0,0,Fateen Task 2 EKF
+straight,heading_mae_deg,10,1.807192318,0.353134024,10,0,0,Fateen Task 2 EKF
+turning,position_rmse_m,10,0.103440091,0.055614178,9,0,1,Fateen Task 2 EKF
+turning,final_position_error_m,10,0.153053714,0.055588688,9,0,1,Fateen Task 2 EKF
+turning,heading_mae_deg,10,1.807192318,0.426150720,10,0,0,Fateen Task 2 EKF
+stationary,position_rmse_m,10,0.350841365,0.042576219,10,0,0,Fateen Task 2 EKF
+stationary,final_position_error_m,10,0.625828568,0.040888103,10,0,0,Fateen Task 2 EKF
+stationary,heading_mae_deg,10,1.807192318,0.316806340,10,0,0,Fateen Task 2 EKF
