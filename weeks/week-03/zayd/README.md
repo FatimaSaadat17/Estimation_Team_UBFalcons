@@ -7,7 +7,8 @@ Publishes the Group 02 cone map on `/estimation/cone_map` and checks that a subs
 | Item | Status |
 | --- | --- |
 | Map conversion, replay and checking logic | Tested without ROS 2 |
-| Build, publishing and receiving in ROS 2 Humble | **Not run yet** |
+| Build, publishing and receiving in ROS 2 Humble | Passed on 13 December in the `ros:humble` container, for the `base`, `high_noise`, `two_laps` and `dropout` runs |
+| `demo.launch.py` | Passed in the same container |
 | Message format | **Provisional.** Platform and Planning have not agreed it |
 | Planning's own code receiving the map | **Not done.** Only a stand-in exists |
 
@@ -46,7 +47,7 @@ On a machine that already has ROS 2 Humble, `python3-pandas` and `python3-scipy`
 bash weeks/week-03/zayd/ros2/run_test.sh
 ```
 
-It takes about 30 seconds after the build and should end with a line starting with `PASS`. Add `high_noise` or `two_laps` at the end to test another run.
+It takes about 30 seconds after the build and should print a line starting with `PASS`. Add `high_noise`, `two_laps` or `dropout` after `run_test.sh` to test another run.
 
 The test fails if:
 

@@ -2,6 +2,7 @@
 import rclpy
 from builtin_interfaces.msg import Time
 from cone_map_msgs.msg import Cone, ConeMap
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 
@@ -49,7 +50,7 @@ def main():
     node = ConeMapPublisher()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         node.destroy_node()

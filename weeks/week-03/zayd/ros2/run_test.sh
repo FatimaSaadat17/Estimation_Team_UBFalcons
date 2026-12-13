@@ -1,7 +1,7 @@
 #!/bin/bash
 # Build the packages, publish a recorded run over ROS 2 and check what arrives.
 # Exits with 0 only if the Planning stand-in reports PASS.
-#   bash weeks/week-03/zayd/ros2/run_test.sh [run]      (run: base, high_noise or two_laps)
+#   bash weeks/week-03/zayd/ros2/run_test.sh [run]      (run: base, high_noise, two_laps or dropout)
 set -eo pipefail
 RUN="${1:-base}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
