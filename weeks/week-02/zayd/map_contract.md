@@ -2,7 +2,7 @@
 
 **Owner:** Zayd · **Status:** proposed by Estimation, not yet agreed with Planning or Platform
 
-This reviews Moazzam's [map hand-over proposal](../../../task3_cone_association/docs/map_interface.md) against the code and the exported maps. All evidence is from synthetic replays. Nothing here has been published over ROS 2.
+This reviews Moazzam's [map hand-over proposal](../../../task3_cone_association/docs/map_interface.md) against the code and the exported maps. All evidence is from synthetic replays.
 
 ## Result
 
@@ -22,6 +22,21 @@ The frame, units and cone fields can be used as proposed. Two header fields need
 | Publishing delay | A cone needs 3 sightings. Typical delay after the first sighting was 2 steps (0.4 s), or 5 steps (1.0 s) with dropout. The longest was 21 steps (4.2 s) | Planning must allow for late cones |
 
 The five maps are `base`, `dropout`, `high_noise` and `two_laps` from Task 2, and `map_track_base_ekf.json` from Task 3. The position and delay figures come from replaying the four Task 2 runs.
+
+## Comparison with the Simulation group's draft
+
+The Simulation group's [draft interfaces](https://github.com/Huai-cheng/Ubfalcons-AI/blob/main/docs/interfaces.md) (v0.1, 2 December) use the same topic, frame and units. They are also a proposal; Platform owns the final version.
+
+| Item | Simulation draft | This proposal |
+| --- | --- | --- |
+| Topic | `/estimation/cone_map` | Same |
+| Frame and units | `map`, metres, +X forward, +Y left | Same |
+| Rate | 5 to 10 Hz | About 5 Hz |
+| Timeout | 500 ms, then the map counts as missing | Same |
+| `stamp` | Capture time | Pose time of the last scan applied |
+| Message type | Not decided | Custom message with `id` |
+
+The timeout makes the `stamp` fix more important: a map with a wrong time could be trusted when it should not be.
 
 ## Proposed contract
 
@@ -47,7 +62,7 @@ The five maps are `base`, `dropout`, `high_noise` and `two_laps` from Task 2, an
 
 | Setting | Proposal | Reason |
 | --- | --- | --- |
-| Topic | `/estimation/cone_map` | Name suggested in the hand-over |
+| Topic | `/estimation/cone_map` | Suggested in the hand-over and in Simulation's draft |
 | Rate | Once per applied scan, about 5 Hz | The sample maps are about 7 kB as JSON, so throttling is not needed for size |
 | Reliability | Reliable | Each message is the whole map |
 | History | Keep last, depth 1 | Only the newest map matters |
@@ -63,9 +78,9 @@ The five maps are `base`, `dropout`, `high_noise` and `two_laps` from Task 2, an
 | 1 | Do you need stable ids, sighting counts or last-seen steps? | Planning | Yes, custom message | *Open* |
 | 2 | Is about 5 Hz, full map each time, acceptable? | Planning | Yes | *Open* |
 | 3 | Can you handle cones moving slightly, merging and appearing late? | Planning | Required | *Open* |
-| 4 | How old can a map be before you stop using it? | Planning | No proposal yet | *Open* |
+| 4 | How old can a map be before you stop using it? | Planning | 0.5 s, from Simulation's draft | *Open* |
 | 5 | Are the topic name and QoS settings acceptable? | Platform | As above | *Open* |
-| 6 | Which package will hold the message, and which clock sets `stamp`? | Platform | No proposal yet | *Open* |
+| 6 | Which package will hold the message, and which clock sets `stamp`? | Platform | `cone_map_msgs` from [Week 3](../../week-03/zayd/) until the shared package exists; ROS time | *Open* |
 | 7 | Can `stamp` and `seq` be changed in `map_from_csv.py`? | Moazzam | Use the last applied scan and a scan count | *Open* |
 
 Once questions 1 to 6 are answered and the exporter is fixed, change the status at the top to **agreed** and use this contract for the Week 3 ROS 2 handoff.
