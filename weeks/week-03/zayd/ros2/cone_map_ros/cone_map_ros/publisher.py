@@ -47,12 +47,18 @@ class ConeMapPublisher(Node):
 
 def main():
     rclpy.init()
-    node = ConeMapPublisher()
+    node = None
     try:
+        node = ConeMapPublisher()
         rclpy.spin(node)
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
-    finally:
-        node.destroy_node()
+    except Exception:
         if rclpy.ok():
-            rclpy.shutdown()
+            raise               # a real error
+        # Otherwise the process was asked to stop at an awkward moment
+        # (while starting or publishing). That is a normal shutdown.
+    finally:
+        if node is not None:
+            node.destroy_node()
+        rclpy.try_shutdown()
