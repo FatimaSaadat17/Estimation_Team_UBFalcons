@@ -1,10 +1,18 @@
-"""Everything that does not need ROS 2, so it can be tested on any laptop."""
+"""Everything that does not need ROS 2, so it can be tested on any laptop.
+
+The map leaves Estimation in the team's official format: falcons_msgs/ConeMap on
+/estimation/cone_map (UBFalcons/apc-autonomy, interfaces/ros/falcons_msgs, branch
+platform/ros2-loop, 14 Dec 2026). check_official() copies the rules of ConeMap.validate()
+and MapCone.validate() in that repo's interfaces/messages.py.
+"""
 import math
 import sys
 from pathlib import Path
 
 TOPIC = '/estimation/cone_map'
-MAX_AGE_S = 0.5          # Simulation's draft interface: an older map counts as missing
+RATE_HZ = 10.0           # official rate for /estimation/cone_map
+TIMEOUT_S = 0.4          # official time-out: an older map counts as missing (TIMEOUTS in messages.py)
+CONE_CLASSES = ('blue', 'yellow', 'orange', 'big_orange', 'unknown')   # ConeObservation CLASS_*
 MAX_PAIR_M = 6.0         # widest blue/yellow pair treated as one gate
 
 
@@ -20,10 +28,12 @@ def use_repo(repo):
 
 
 def replay(repo, run):
-    """Feed one recorded run to the mapper. Returns the map after each applied scan.
+    """Feed one recorded run to the mapper. Returns one full map (Week 2 contract) per pose.
 
-    stamp is the pose time of that scan and seq counts applied scans, as
-    map_contract.md proposes. (The JSON exporter does not do this yet.)
+    The car has a pose every 0.2 s but not always cones in view. A pose with no cones leaves
+    the map unchanged, but the map is still current at that time, so it gets a snapshot too.
+    Otherwise a 0.4 s gap in the dropout run would make Planning treat the map as missing.
+    stamp is the pose time; seq counts the scans applied so far.
     """
     repo = use_repo(repo)
     import pandas as pd
@@ -32,52 +42,81 @@ def replay(repo, run):
 
     folder = repo / 'task2/results' / run
     poses = poses_from_dataframe(pd.read_csv(folder / 'poses.csv'))
+    scans = {int(step): scan for step, scan in pd.read_csv(folder / 'detections.csv').groupby('step')}
     config = method_c()
     if run == 'high_noise':      # same sensor settings as task2/validate.py
         config.range_std, config.bearing_std = 0.29, 0.05
     mapper = ConeMapper(config)
-    maps = []
-    for step, scan in pd.read_csv(folder / 'detections.csv').groupby('step'):
-        if int(step) not in poses:
-            continue
-        pose = poses[int(step)]
-        mapper.update(pose, [ConeObservation(float(r.range_m), float(r.bearing_rad), str(r.color))
-                             for r in scan.itertuples(index=False)])
-        maps.append(map_to_dict(mapper.confirmed(), pose.t, len(maps) + 1))
+    maps, applied = [], 0
+    for step in sorted(poses):
+        pose = poses[step]
+        if step in scans:        # the mapper only runs when there is something to add
+            mapper.update(pose, [ConeObservation(float(r.range_m), float(r.bearing_rad), str(r.color))
+                                 for r in scans[step].itertuples(index=False)])
+            applied += 1
+        maps.append(map_to_dict(mapper.confirmed(), pose.t, applied))
     return maps
 
 
+def to_official(data):
+    """Full map (Week 2 contract) -> only the fields of the official ConeMap.
+
+    Left out, because the official message has no field for them: seq, units, and each cone's
+    covariance and last_seen_step. They stay in the JSON files. n_observations becomes times_seen.
+    """
+    return {'header': {'frame_id': data['header']['frame_id'], 'stamp': data['header']['stamp']},
+            'cones': [{'id': c['id'], 'x': c['x'], 'y': c['y'], 'colour': c['colour'],
+                       'times_seen': c['n_observations']} for c in data['cones']]}
+
+
+def check_official(data):
+    """Return a list of problems with an official map; an empty list means it is valid."""
+    problems = []
+    stamp = data['header']['stamp']
+    if data['header']['frame_id'] != 'map':
+        problems.append("frame_id must be 'map'")
+    if not isinstance(stamp, (int, float)) or not math.isfinite(stamp) or stamp < 0:
+        problems.append(f'stamp must be a time in seconds, 0 or later, got {stamp!r}')
+    seen = set()
+    for c in data['cones']:
+        where = f"cone {c.get('id')!r}"
+        if not isinstance(c['id'], int) or c['id'] < 0:
+            problems.append(f'{where}: id must be a whole number >= 0')
+        elif c['id'] in seen:
+            problems.append(f'{where}: duplicate id')
+        seen.add(c['id'])
+        if not all(isinstance(c[k], (int, float)) and math.isfinite(c[k]) for k in ('x', 'y')):
+            problems.append(f'{where}: x and y must be finite numbers')
+        if c['colour'] not in CONE_CLASSES:
+            problems.append(f"{where}: colour {c['colour']!r} is not one of {CONE_CLASSES}")
+        if not isinstance(c['times_seen'], int) or c['times_seen'] < 1:
+            problems.append(f'{where}: times_seen must be a whole number >= 1')
+    return problems
+
+
 def to_message(data, stamp, map_type, cone_type):
-    """Map dictionary -> ConeMap message. stamp is a ROS time message."""
+    """Official map dictionary -> falcons_msgs/ConeMap. stamp is a ROS time message."""
     msg = map_type()
     msg.header.frame_id = data['header']['frame_id']
     msg.header.stamp = stamp
-    msg.seq = data['header']['seq']
     cones = []
     for c in data['cones']:
         cone = cone_type()
         cone.id = c['id']
-        cone.position.x, cone.position.y, cone.position.z = c['x'], c['y'], 0.0
+        cone.x, cone.y = float(c['x']), float(c['y'])
         cone.colour = c['colour']
-        cone.covariance = c['covariance']
-        cone.n_observations = c['n_observations']
-        cone.last_seen_step = c['last_seen_step']
+        cone.times_seen = c['times_seen']
         cones.append(cone)
     msg.cones = cones
     return msg
 
 
 def from_message(msg):
-    """ConeMap message -> the same dictionary format as the JSON maps."""
+    """falcons_msgs/ConeMap -> official map dictionary."""
     stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
-    return {
-        'header': {'frame_id': msg.header.frame_id, 'stamp': stamp, 'seq': int(msg.seq),
-                   'units': {'position': 'm', 'covariance': 'm^2'}},
-        'cones': [{'id': int(c.id), 'x': float(c.position.x), 'y': float(c.position.y),
-                   'colour': c.colour, 'covariance': [float(v) for v in c.covariance],
-                   'n_observations': int(c.n_observations),
-                   'last_seen_step': int(c.last_seen_step)} for c in msg.cones],
-    }
+    return {'header': {'frame_id': msg.header.frame_id, 'stamp': stamp},
+            'cones': [{'id': int(c.id), 'x': float(c.x), 'y': float(c.y), 'colour': c.colour,
+                       'times_seen': int(c.times_seen)} for c in msg.cones]}
 
 
 def gate_midpoints(cones):
@@ -97,7 +136,7 @@ def gate_midpoints(cones):
 
 
 class MapCheck:
-    """Collects received maps and decides whether the run passed. Needs use_repo() first."""
+    """Collects received official maps and decides whether the run passed."""
 
     def __init__(self):
         self.received = 0
@@ -107,29 +146,25 @@ class MapCheck:
 
     def add(self, data, now):
         """Check one received map. now uses the same clock as the stamp."""
-        from check_map import check_map
-        seq = data['header']['seq']
-        self.problems += [f'map {seq}: {p}' for p in check_map(data)]
-        age = now - data['header']['stamp']
-        if age > MAX_AGE_S:
-            self.problems.append(f'map {seq}: {age:.2f} s old on arrival')
-        if self.last and seq <= self.last['header']['seq']:
-            self.problems.append(f'map {seq}: seq did not increase')
-        if self._last_time is not None and now - self._last_time > MAX_AGE_S:
-            self.problems.append(f'map {seq}: {now - self._last_time:.2f} s gap before it')
+        stamp = data['header']['stamp']
+        where = f'map stamped {stamp:.2f} s'
+        self.problems += [f'{where}: {p}' for p in check_official(data)]
+        if now - stamp > TIMEOUT_S:
+            self.problems.append(f'{where}: {now - stamp:.2f} s old on arrival (stale)')
+        if self.last and stamp < self.last['header']['stamp']:
+            self.problems.append(f'{where}: stamp went backwards')
+        if self._last_time is not None and now - self._last_time > TIMEOUT_S:
+            self.problems.append(f'{where}: {now - self._last_time:.2f} s gap before it')
         self.received += 1
         self.last, self._last_time = data, now
 
     def finish(self, expected):
-        """Compare the last received map with the expected one. Returns all problems."""
+        """Compare the last received map with the expected final map. Returns all problems."""
         if self.last is None:
             return ['no map was received']
         problems = list(self.problems)
         got = {c['id']: c for c in self.last['cones']}
         want = {c['id']: c for c in expected['cones']}
-        if self.last['header']['seq'] != expected['header']['seq']:
-            problems.append(f"final seq is {self.last['header']['seq']}, "
-                            f"expected {expected['header']['seq']}")
         if got.keys() != want.keys():
             problems.append('final map has different cone ids')
         for i in got.keys() & want.keys():
