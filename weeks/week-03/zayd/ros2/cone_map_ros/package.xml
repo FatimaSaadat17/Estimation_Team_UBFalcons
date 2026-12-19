@@ -6,7 +6,7 @@
   <maintainer email="noreply@users.noreply.github.com">UB Falcons Group 02</maintainer>
   <license>TODO: team to decide</license>
 
-  <exec_depend>cone_map_msgs</exec_depend>
+  <exec_depend>falcons_msgs</exec_depend>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>

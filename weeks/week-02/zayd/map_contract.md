@@ -2,6 +2,8 @@
 
 **Owner:** Zayd · **Status:** proposed by Estimation, not yet agreed with Planning or Platform
 
+> **Update, 19 December:** the published message now follows Platform's official `falcons_msgs/ConeMap` (10 Hz, 0.4 s time-out, reliable, keep last 5, volatile). Where this page differs on message fields, rate or QoS, the official format wins. See the [Week 3 README](../../week-03/zayd/README.md#official-format-what-planning-receives). The rest (frame, units, id rules, subscriber rules) still applies.
+
 This reviews Moazzam's [map hand-over proposal](../../../task3_cone_association/docs/map_interface.md) against the code and the exported maps. All evidence is from synthetic replays.
 
 ## Result

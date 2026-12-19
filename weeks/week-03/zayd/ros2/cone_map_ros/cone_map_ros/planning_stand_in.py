@@ -5,10 +5,10 @@ Prints PASS or FAIL and exits with 0 or 1. It does not replace a test with Plann
 import sys
 
 import rclpy
-from cone_map_msgs.msg import ConeMap
+from falcons_msgs.msg import ConeMap
 from rclpy.node import Node
 
-from .core import TOPIC, MapCheck, from_message, gate_midpoints, replay
+from .core import TOPIC, MapCheck, from_message, gate_midpoints, replay, to_official
 from .publisher import MAP_QOS
 
 START_TIMEOUT_S = 20.0   # give up if nothing arrives
@@ -20,7 +20,7 @@ class PlanningStandIn(Node):
         super().__init__('planning_stand_in')
         repo = self.declare_parameter('repo', '.').value
         run = self.declare_parameter('run', 'base').value
-        self.expected = replay(repo, run)[-1]
+        self.expected = to_official(replay(repo, run)[-1])
         self.check = MapCheck()
         self.last_event = self.now()
         self.create_subscription(ConeMap, TOPIC, self.on_map, MAP_QOS)
@@ -32,8 +32,8 @@ class PlanningStandIn(Node):
         self.last_event = self.now()
         data = from_message(msg)
         self.check.add(data, self.last_event)
-        if data['header']['seq'] % 25 == 0:
-            self.get_logger().info(f"map {data['header']['seq']}: {len(data['cones'])} cones, "
+        if self.check.received % 50 == 0:
+            self.get_logger().info(f"map {self.check.received}: {len(data['cones'])} cones, "
                                    f"{len(gate_midpoints(data['cones']))} gates")
 
     def finished(self):
@@ -54,6 +54,6 @@ def main():
             rclpy.shutdown()
     for p in problems:
         print(f'  - {p}')
-    print(f"{'FAIL' if problems else 'PASS'}: received {node.check.received} "
-          f"of {node.expected['header']['seq']} maps")
+    print(f"{'FAIL' if problems else 'PASS'}: received {node.check.received} maps, "
+          f"final map {len(node.expected['cones'])} cones")
     sys.exit(bool(problems))
