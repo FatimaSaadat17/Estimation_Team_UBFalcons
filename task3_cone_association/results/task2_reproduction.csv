@@ -1,0 +1,4 @@
+run,source,map_cones,true_cones_seen,duplicates,false_cones,missed_cones,merged_cones,real_sightings,wrong_associations,split_sightings,unpublished_sightings,incorrect_association_rate,position_rmse_m,position_max_m,same_detections_as_task2,matches_maps_csv,matches_map_json
+base,task2,46,46,0,0,0,0,950,0,0,0,0.0,0.31445018930643637,0.6441119231694998,True,True,True
+high_noise,task2,46,46,0,0,0,0,936,0,0,2,0.0,0.37708524604624616,0.7822352396332616,True,True,True
+dropout,task2,46,46,0,0,0,0,418,0,0,6,0.0,0.2203892811007605,0.4692276265967935,True,True,True
