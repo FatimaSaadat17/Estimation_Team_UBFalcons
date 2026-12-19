@@ -240,6 +240,22 @@ def test_map_from_csv_header_is_last_applied_scan_and_scan_count(tmp_path):
     assert header["stamp"] < sc.poses[last_pose].t                     # not the last pose's time
 
 
+# Week 4 T1: Method C on the Task 2 estimator's poses reproduces the "task2" rows of
+# maps.csv and the saved map.json files. Needs Task 2's exported results next to this
+# folder (../task2/results); skipped where they are not there yet.
+TASK2 = os.path.join(ROOT, "..", "task2", "results")
+
+
+@pytest.mark.skipif(not os.path.isfile(os.path.join(TASK2, "maps.csv")),
+                    reason="Task 2 results (../task2/results) not in this checkout")
+def test_reproduces_task2_map_results(tmp_path):
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import reproduce_task2_maps
+    assert reproduce_task2_maps.main(["--task2-results", TASK2, "--out", str(tmp_path / "r.csv")]) == 0
+    table = pd.read_csv(tmp_path / "r.csv")
+    assert list(table.map_cones) == [46, 46, 46] and list(table.duplicates) == [0, 0, 0]
+
+
 # ------------------------------------------------------------- results (regression)
 # Method C must be at least as good as A on every focused scenario
 # (allowing 1 error where A is already perfect, e.g. missed_detections).

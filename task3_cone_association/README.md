@@ -14,7 +14,7 @@ From this folder (`task3_cone_association/`):
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q                 # 24 tests
+python -m pytest -q                 # 26 tests
 python scripts/run_task3.py         # all scenarios, metrics, figures -> results/  (~25 s)
 ```
 
@@ -191,11 +191,31 @@ Good association stops drift from **multiplying** cones (77 → 54), but it can'
 - **From Fateen (pose):** `docs/pose_interface.md`. CSV `step, t, x, y, yaw` plus a 3×3 covariance; `scripts/map_from_csv.py` builds the map from it.
 - **To Zayd (map):** `docs/map_interface.md`. JSON/CSV with `id, x, y, colour, covariance, n_observations`, frame `map`; examples in `results/map_track_*_ekf.json`. Includes a suggested ROS 2 message mapping.
 
-## 9. Next steps
+## 9. Week 4 check: Method C with the Task 2 estimator (19 Dec)
 
-1. Run on Fateen's estimator output, then on recorded FSDS/EUFS data, and re-check the settings.
-2. Agree the final message with Zayd and Planning (ids or not, update rate).
-3. Move the mapper into a ROS 2 node (subscribe to pose + detections, publish the map).
+The plan asked for Method C to be reproduced with the Task 2 exports, using the `source = task2` rows of `task2/results/maps.csv` (the `ekf` rows there are the older Week 1 estimator).
+
+```bash
+python scripts/reproduce_task2_maps.py --task2-results ../task2/results    # ~5 s, exit code 0 = reproduced
+```
+
+It checks that the detections match Task 2's, runs Method C on Task 2's `poses.csv`, scores the map against the true cones, then compares every score with `maps.csv` and the cones with each saved `map.json`. Result (`results/task2_reproduction.csv`): **all three runs match exactly.**
+
+| Run | Cones (46 real) | Duplicates | False | Missed | Cone position RMSE |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| base | 46 | 0 | 0 | 0 | 0.314 m |
+| high_noise | 46 | 0 | 0 | 0 | 0.377 m |
+| dropout | 46 | 0 | 0 | 0 | 0.220 m |
+
+With the Week 1 EKF, high noise gave 49 cones (3 duplicates). With the Task 2 estimator it gives a clean 46: a better pose removed the remaining duplicates (section 7). Synthetic data only.
+
+Also fixed: `map_from_csv.py` now writes `stamp` = pose time of the last scan applied and `seq` = number of scans applied, as Zayd's map contract asks. Before, it wrote the last pose's time and step. The `map.json` files already saved in `task2/results` still have the old `seq` until Task 2's `validate.py` is rerun.
+
+## 10. Next steps
+
+1. Week 5: feed the poses and associated cones into GraphSLAM, freeze the Trackdrive map after lap 1 and clear it before each Autocross run (T4.4.2).
+2. Week 5: compare Method C with the simulator's existing gating on the same fault scenarios and seeds, using the evaluator's keep rule.
+3. The map leaves Estimation as `falcons_msgs/ConeMap` (see Zayd's Week 3 publisher).
 4. Try the mapper with cone detections from Perception's real detector (false-detection rate, range-dependent noise).
 
 ## Files
@@ -210,8 +230,9 @@ task3_cone_association/
 ├── scripts/
 │   ├── run_task3.py      run everything, write results/ and figures
 │   ├── animate_mapping.py  watch the map being built (GIF or live window)
-│   └── map_from_csv.py   build a map from estimator pose CSV + detections CSV
-├── tests/test_task3.py   24 tests
+│   ├── map_from_csv.py   build a map from estimator pose CSV + detections CSV
+│   └── reproduce_task2_maps.py  Week 4 check against Task 2's maps.csv
+├── tests/test_task3.py   26 tests
 ├── docs/                 map_interface.md (Zayd), pose_interface.md (Fateen)
 └── results/              metrics CSV/JSON, figures, example map exports
 ```
