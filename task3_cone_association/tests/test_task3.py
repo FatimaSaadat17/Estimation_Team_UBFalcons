@@ -218,6 +218,28 @@ def test_map_from_csv_script(tmp_path):
     assert (tmp_path / "map.csv").exists()
 
 
+# Header rule from Zayd's map contract (question 7): stamp = pose time of the last scan
+# applied, seq = number of scans applied. Built so the old header would be wrong on both:
+# the last 3 poses have no detections, and one scan has no pose and must not be counted.
+def test_map_from_csv_header_is_last_applied_scan_and_scan_count(tmp_path):
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import map_from_csv
+    sc = full_track_scenario("base", "ekf")
+    poses_to_dataframe(sc.poses).to_csv(tmp_path / "poses.csv", index=False)
+    last_pose = max(sc.poses)
+    used = sorted(k for k in sc.scans if k in sc.poses and k <= last_pose - 3)
+    rows = [{"step": k, "range_m": o.range_m, "bearing_rad": o.bearing_rad, "color": o.colour}
+            for k in used for o in sc.scans[k]]
+    rows.append({"step": last_pose + 50, "range_m": 5.0, "bearing_rad": 0.0, "color": "blue"})  # no pose
+    pd.DataFrame(rows).to_csv(tmp_path / "obs.csv", index=False)
+    map_from_csv.main(["--poses", str(tmp_path / "poses.csv"), "--observations", str(tmp_path / "obs.csv"),
+                       "--out", str(tmp_path / "map.json")])
+    header = json.load(open(tmp_path / "map.json"))["header"]
+    assert header["seq"] == len(used)                                  # scans applied, not a step number
+    assert header["stamp"] == pytest.approx(sc.poses[used[-1]].t)      # when the map last changed
+    assert header["stamp"] < sc.poses[last_pose].t                     # not the last pose's time
+
+
 # ------------------------------------------------------------- results (regression)
 # Method C must be at least as good as A on every focused scenario
 # (allowing 1 error where A is already perfect, e.g. missed_detections).

@@ -53,6 +53,8 @@ def main(argv=None):
     mapper = ConeMapper(cfg)
     # --- 4. Feed the detections in, one scan (time step) at a time ---
     skipped = 0                          # scans with no matching pose (cannot be placed on the map)
+    applied = 0                          # scans actually used to update the map
+    last_applied = None                  # step of the most recent scan used
     for k, g in obs.groupby("step"):
         k = int(k)
         if k not in poses:
@@ -61,10 +63,17 @@ def main(argv=None):
         # Note: any truth/id columns in the file are deliberately NOT passed to the mapper.
         scan = [ConeObservation(float(r.range_m), float(r.bearing_rad), str(r.color)) for r in g.itertuples(index=False)]
         mapper.update(poses[k], scan)
+        applied += 1
+        last_applied = k
 
     # --- 5. Save the final map (JSON for Zayd + the same data as CSV) and report ---
-    last = max(poses)
-    save_map_json(mapper.confirmed(), a.out, poses[last].t, last)
+    # Header, as Zayd's map contract (weeks/week-02/zayd/map_contract.md) asks:
+    #   stamp = pose time of the last scan applied (when the map last changed), so the map
+    #           never looks fresher than it is, even if the last poses had no detections;
+    #   seq   = how many scans were applied (not the step number, which counts poses).
+    # With no scan applied, the map is empty as of the first pose.
+    stamp = poses[last_applied].t if last_applied is not None else poses[min(poses)].t
+    save_map_json(mapper.confirmed(), a.out, stamp, applied)
     save_map_csv(mapper.confirmed(), os.path.splitext(a.out)[0] + ".csv")
     print(f"{cfg.name}: {len(mapper.confirmed())} cones published "
           f"({len(mapper.cones) - len(mapper.confirmed())} still tentative); "

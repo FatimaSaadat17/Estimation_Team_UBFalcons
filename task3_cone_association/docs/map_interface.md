@@ -15,7 +15,7 @@ One entry per **published** cone. Tentative cones, seen fewer than 3 times, are 
 | `n_observations` | int | – | How many sightings were fused into this cone |
 | `last_seen_step` | int | – | Estimator step when the cone was last seen |
 
-Header: `frame_id` (`"map"`), `stamp` (s, the pose time of the last update), `seq` (update counter).
+Header: `frame_id` (`"map"`), `stamp` (s, the pose time of the last scan applied to the map), `seq` (number of scans applied). `map_from_csv.py` writes both this way since 19 Dec (before that it wrote the last pose's time and step).
 
 ## Frames and units (unchanged from Week 1)
 - **`map`**: fixed to the track. Origin = car pose at the start, +X = the car's initial forward direction, +Y = left, z up. Angles are counter-clockwise positive, in radians.
